@@ -146,6 +146,26 @@ td { font-size: 13px; }
   border-radius: 10px; color: #d4c7ff; margin-bottom: 18px; font-size: 13px;
 }
 
+/* ── Tabs (Workspace / Developer guide) ──────────────────── */
+.tabs { display: flex; gap: 7px; flex-wrap: wrap; margin: 0 0 18px; }
+.tab-link {
+  display: inline-block; padding: 8px 14px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--panel2); color: #b4c0d3;
+  font-size: 13px; text-decoration: none;
+}
+.tab-link:hover { border-color: var(--accent); color: #e4d9ff; }
+.tab-link.active { background: #342858; border-color: #8b73f0; color: #e4d9ff; font-weight: 650; }
+
+/* ── Developer guide ─────────────────────────────────────── */
+.devintro { padding: 20px; background: #181e32; border: 1px solid #41385f; border-radius: 10px; margin-bottom: 18px; }
+.devintro h2 { font-size: 24px; margin: 8px 0; }
+.devgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 4px; }
+.devgrid .devsection { margin: 0; }
+.devheading { font-size: 21px; margin: 20px 0 12px; }
+.devsection ol { padding-left: 21px; margin: 0; }
+.devsection li { margin-bottom: 6px; line-height: 1.7; color: #d4dfef; }
+@media (max-width: 850px) { .devgrid { grid-template-columns: 1fr; } }
+
 /* ── Forms ───────────────────────────────────────────────── */
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .form-grid .full { grid-column: 1 / -1; }

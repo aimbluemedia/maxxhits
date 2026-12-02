@@ -87,3 +87,15 @@ $mh_current_brand = current_brand_id();
   </header>
 
   <div id="content">
+<?php
+// Workspace / Developer guide tabs — every module that has a
+// ported production spec carries both views.
+$mh_cur = $mh_modules[$PAGE['id']] ?? null;
+if ($mh_cur && mh_guide($PAGE['id'])):
+    $mh_on_guide = !empty($PAGE['guide_tab']);
+?>
+    <div class="tabs">
+      <a class="tab-link<?= $mh_on_guide ? '' : ' active' ?>" href="<?= e(mh_module_href($PAGE['id'], $mh_cur)) ?>">Workspace</a>
+      <a class="tab-link<?= $mh_on_guide ? ' active' : '' ?>" href="guide.php?m=<?= e($PAGE['id']) ?>">Developer guide</a>
+    </div>
+<?php endif; ?>
