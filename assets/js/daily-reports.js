@@ -206,6 +206,18 @@
       MH.openModal('mChannel');
     });
     document.getElementById('btnAddPost').addEventListener('click', function () { openPost(null, null); });
+    document.getElementById('btnLoadSample').addEventListener('click', async function () {
+      if (!HAS_BRAND) { MH.toast('Select a brand workspace first (top right).', 'err'); return; }
+      const yes = await MH.confirm(
+        'Add illustrative sample channels and metrics for ' + curDate() + '? ' +
+        'Rows are tagged "Sample" and existing entries are preserved.', 'Load sample');
+      if (!yes) return;
+      try {
+        await MH.api('reports', { action: 'load_sample', date: curDate() }, 'POST');
+        MH.toast('Sample data loaded for ' + curDate() + '.');
+        load();
+      } catch (e) { MH.toast(e.message, 'err'); }
+    });
     document.getElementById('btnSaveChannel').addEventListener('click', saveChannel);
     document.getElementById('btnSaveTotals').addEventListener('click', saveTotals);
     document.getElementById('btnSaveRPost').addEventListener('click', savePost);
