@@ -6,6 +6,9 @@
 SET FOREIGN_KEY_CHECKS = 0;
 SET NAMES utf8mb4;
 
+DROP TABLE IF EXISTS report_posts;
+DROP TABLE IF EXISTS report_channel_days;
+DROP TABLE IF EXISTS report_channels;
 DROP TABLE IF EXISTS module_records;
 DROP TABLE IF EXISTS automation_runs;
 DROP TABLE IF EXISTS automations;
@@ -180,6 +183,54 @@ CREATE TABLE module_records (
   PRIMARY KEY (id),
   KEY idx_rec_module (module),
   CONSTRAINT fk_rec_brand FOREIGN KEY (brand_id) REFERENCES brands (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ── Daily reports: channels, daily totals, post snapshots ──
+--  NULL metric = unavailable (never implied zero).
+CREATE TABLE report_channels (
+  id         VARCHAR(36)  NOT NULL,
+  brand_id   VARCHAR(36)  NOT NULL,
+  title      VARCHAR(100) NOT NULL COMMENT 'Platform / channel name, e.g. Instagram',
+  account    VARCHAR(255) NOT NULL COMMENT 'Account or handle',
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_channel (brand_id, title, account),
+  CONSTRAINT fk_repch_brand FOREIGN KEY (brand_id) REFERENCES brands (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE report_channel_days (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  channel_id  VARCHAR(36)  NOT NULL,
+  report_date DATE         NOT NULL,
+  views       BIGINT UNSIGNED DEFAULT NULL,
+  likes       BIGINT UNSIGNED DEFAULT NULL,
+  comments    BIGINT UNSIGNED DEFAULT NULL,
+  shares      BIGINT UNSIGNED DEFAULT NULL,
+  clicks      BIGINT UNSIGNED DEFAULT NULL,
+  followers   BIGINT UNSIGNED DEFAULT NULL,
+  source      VARCHAR(50)  NOT NULL DEFAULT 'manual',
+  updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_channel_day (channel_id, report_date),
+  CONSTRAINT fk_repday_channel FOREIGN KEY (channel_id) REFERENCES report_channels (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE report_posts (
+  id          VARCHAR(36)  NOT NULL,
+  channel_id  VARCHAR(36)  NOT NULL,
+  report_date DATE         NOT NULL,
+  title       VARCHAR(500) NOT NULL,
+  ref         VARCHAR(190) NOT NULL COMMENT 'Post URL or external ID',
+  views       BIGINT UNSIGNED DEFAULT NULL,
+  likes       BIGINT UNSIGNED DEFAULT NULL,
+  comments    BIGINT UNSIGNED DEFAULT NULL,
+  shares      BIGINT UNSIGNED DEFAULT NULL,
+  clicks      BIGINT UNSIGNED DEFAULT NULL,
+  source      VARCHAR(50)  NOT NULL DEFAULT 'manual',
+  updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_post_day (channel_id, report_date, ref),
+  CONSTRAINT fk_reppost_channel FOREIGN KEY (channel_id) REFERENCES report_channels (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ── Settings ────────────────────────────────────────────────

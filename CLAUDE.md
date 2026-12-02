@@ -17,6 +17,12 @@ config.php                            — DB wizard (writes ../maxxhits.db.confi
 setadmin.php                          — One-time admin password setter (delete after use)
 
 dashboard.php        — Overview: pipeline tiles, brand table, exceptions, recent runs
+daily-reports.php    — Daily reports (Growth): per-channel daily totals + ranked top posts;
+                       NULL metric = unavailable (never implied zero); manual entry now,
+                       read-only analytics adapters planned
+guide.php?m=slug     — Developer guide tab: 10-section production spec for EVERY module
+                       (data in includes/guides.php); the shell shows Workspace/Developer
+                       guide tabs on every module that has a spec
 brands.php           — Brand directory (name, color, website, brand voice; archive-safe delete)
 content-studio.php   — AI brief → variants → edit → submit for review
 approvals.php        — Approval center: review queue, approve / approve+queue / reject(note)
@@ -35,6 +41,7 @@ includes/
   auth.php           — roles, require_login/require_admin, brand workspace selector (session)
   modules.php        — THE REGISTRY: mh_groups(), mh_modules() (nav + specs),
                        mh_platforms() (adapters + credential fields), mh_automation_pages()
+  guides.php         — mh_guides(): detailed production specs per module (guide.php renders)
   runner.php         — run_publish_post(), run_due_posts(), run_automation(), run_due_automations()
   layout/header.php  — Shell: numbered 9-group nav, brand selector, emergency stop, user chip
   layout/footer.php  — Toast, shared confirm modal, script loading
@@ -42,13 +49,14 @@ includes/
 api/                 — JSON endpoints, all behind auth+CSRF ({ok,data}/{ok,error})
   _init.php          — Bootstrap + $pdo/$method/$body + brand_where()
   dashboard.php, brands.php, posts.php, destinations.php, automations.php,
-  ai.php, settings.php, users.php, audit.php, records.php
+  ai.php, settings.php, users.php, audit.php, records.php, reports.php
 
 lib/ai.php           — Claude API default (claude-opus-5-5, raw cURL, server-side refusal
                        fallback) + xAI Grok; encrypted keys in settings
 lib/adapters/        — adapter.php dispatcher + wordpress/facebook/instagram/twitter/linkedin
 cron/scheduler.php   — Runs due automations THEN publishes due posts; CLI or HTTP+?key=CRON_KEY
 sql/maxxhits-schema.sql — Full schema + seeded brand directory + locked admin
+sql/migration-daily-reports.sql — Adds the three report tables to an existing install
 ```
 
 ## Architecture Decisions
@@ -62,6 +70,8 @@ sql/maxxhits-schema.sql — Full schema + seeded brand directory + locked admin
 8. **Emergency stop** (`settings.emergency_stop`): header button (admin). Enforced server-side in the scheduler, publish paths and automation enable/test — not just UI.
 9. **AI** (`lib/ai.php`): provider/model/keys in settings. Claude default (`claude-opus-5-5`, Messages API, `fallbacks: 'default'` + refusal stop-reason handling); Grok via OpenAI-compatible endpoint. Brand voice + website feed the system prompt; guardrails: no invented stats/testimonials/medical claims. JSON array of variants, plain-text fallback parse. **AI never publishes** — output lands as review drafts with `ai_generated=1`.
 10. **Audit** (`audit_events`): append-only; `audit()` called on logins, saves, approvals, publishes, stops, runs.
+11. **Daily reports** (`report_channels`, `report_channel_days`, `report_posts`): brand-scoped channels, one totals row per (channel, date), one post row per (channel, date, ref) — both UNIQUE, so imports are idempotent. Metrics are NULL when a platform doesn't report them; blank input stores NULL, never zero. Ranking happens client-side by the selected metric with NULLs last.
+12. **Developer guides**: every module's 10-section production spec lives in `includes/guides.php` and renders at `guide.php?m=slug`; the layout header shows Workspace/Developer guide tabs for any module with a spec. When building a module out, its guide is the acceptance checklist.
 
 ## Database Schema (key tables)
 ```
