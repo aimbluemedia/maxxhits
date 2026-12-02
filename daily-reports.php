@@ -48,6 +48,7 @@ $mh_metric_inputs = function (string $prefix) {
     <div style="align-self:flex-end" class="row">
       <button class="primary" id="btnAddChannel" type="button">Add channel</button>
       <button class="primary" id="btnAddPost" type="button">Add post</button>
+      <button id="btnLoadSample" type="button">Load sample data</button>
     </div>
   </div>
 </div>

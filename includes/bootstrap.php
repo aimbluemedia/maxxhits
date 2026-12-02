@@ -4,7 +4,7 @@
 //  Every page and API endpoint starts here.
 // ============================================================
 
-define('MH_VERSION', '2.0.0');
+define('MH_VERSION', '2.1.0');
 define('APP_NAME', 'MaxxHits');
 define('APP_ROOT', dirname(__DIR__));
 

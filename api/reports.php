@@ -146,6 +146,60 @@ try {
             json_ok(['id' => $id]);
             break;
 
+        case 'load_sample':
+            // Illustrative demo rows (prototype's "Load example").
+            // Everything is tagged source='Sample' so it is always
+            // distinguishable from live analytics; existing entries
+            // are preserved, never overwritten.
+            $brandId = current_brand_id();
+            if ($brandId === '') json_error('Select a brand workspace first (top right).', 422);
+            $date = report_date_from($body['date'] ?? '');
+
+            $samples = [
+                // title, views, likes, comments, shares, clicks, followers
+                ['Instagram', 12480, 620, 48,  82, 164, 18420],
+                ['Facebook',   8650, 311, 32,  41, 105, 25300],
+                ['YouTube',   21900, 940, 76, 110, 205,  7800],
+            ];
+            $postTitles = ['How online consultations work', 'Wellness questions answered', 'Meet our service team'];
+            $ratios = [0.4, 0.25, 0.15];
+            $added = 0;
+
+            foreach ($samples as [$title, $views, $likes, $comments, $shares, $clicks, $followers]) {
+                $stmt = $pdo->prepare('SELECT id FROM report_channels WHERE brand_id = ? AND title = ? AND account = ?');
+                $stmt->execute([$brandId, $title, 'Demo account']);
+                $chId = $stmt->fetchColumn();
+                if (!$chId) {
+                    $chId = uid();
+                    $pdo->prepare('INSERT INTO report_channels (id, brand_id, title, account) VALUES (?,?,?,?)')
+                        ->execute([$chId, $brandId, $title, 'Demo account']);
+                }
+
+                $pdo->prepare("
+                    INSERT IGNORE INTO report_channel_days
+                      (channel_id, report_date, views, likes, comments, shares, clicks, followers, source)
+                    VALUES (?,?,?,?,?,?,?,?, 'Sample')
+                ")->execute([$chId, $date, $views, $likes, $comments, $shares, $clicks, $followers]);
+
+                $ins = $pdo->prepare("
+                    INSERT IGNORE INTO report_posts
+                      (id, channel_id, report_date, title, ref, views, likes, comments, shares, clicks, source)
+                    VALUES (?,?,?,?,?,?,?,?,?,?, 'Sample')
+                ");
+                foreach ($postTitles as $i => $pt) {
+                    $r = $ratios[$i];
+                    $ins->execute([
+                        uid(), $chId, $date, $pt, 'sample-' . ($i + 1),
+                        (int)round($views * $r), (int)round($likes * $r), (int)round($comments * $r),
+                        (int)round($shares * $r), (int)round($clicks * $r),
+                    ]);
+                    $added += $ins->rowCount();
+                }
+            }
+            audit('report_sample_loaded', 'report', '', 'Sample data for ' . $date);
+            json_ok(['loaded' => true, 'posts_added' => $added]);
+            break;
+
         case 'delete_post':
             $id = $body['id'] ?? '';
             if (!$id) json_error('Missing id', 422);
